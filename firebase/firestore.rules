@@ -1,0 +1,35 @@
+rules_version = '2';
+// RPG Virtual Phone — regras do Firestore
+// Mestre = primeira conta com e-mail que criar cfg/master.
+// Jogador = conta anônima; só acessa ph/{seu uid} e o que está dentro dele.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signed() { return request.auth != null; }
+    function anon() { return request.auth.token.firebase.sign_in_provider == 'anonymous'; }
+    function isMaster() {
+      return signed() && exists(/databases/$(db)/documents/cfg/master)
+        && get(/databases/$(db)/documents/cfg/master).data.uid == request.auth.uid;
+    }
+
+    match /cfg/master {
+      allow read: if isMaster() || (signed() && resource == null);
+      allow create: if signed() && !anon() && request.resource.data.uid == request.auth.uid;
+      allow update: if isMaster() && request.resource.data.uid == resource.data.uid;
+      allow delete: if false;
+    }
+
+    // Salas: qualquer pessoa conectada lê (para entrar pelo código); só o mestre altera.
+    match /rooms/{roomId} {
+      allow read: if signed();
+      allow write: if isMaster();
+    }
+
+    // Celulares: o mestre controla tudo; cada jogador só o próprio aparelho.
+    match /ph/{pid} {
+      allow read, write: if isMaster() || (signed() && request.auth.uid == pid);
+      match /{sub=**} {
+        allow read, write: if isMaster() || (signed() && request.auth.uid == pid);
+      }
+    }
+  }
+}
