@@ -35,7 +35,7 @@ O site escolhe sozinho o armazenamento:
 1. Acesse https://console.firebase.google.com e crie um projeto.
 2. **Authentication → Sign-in method**: ative **Anônimo** (jogadores) e **E-mail/senha** (mestre).
 3. **Firestore Database**: crie o banco (modo produção).
-4. **Storage**: ative o armazenamento (fotos, áudios, PDFs, vídeos).
+4. **Storage** (opcional): ative para enviar áudios, vídeos e PDFs. Em projetos novos o Google exige o plano Blaze (pago por uso, com cota grátis). Sem Storage, fotos ainda funcionam — são compactadas e guardadas no banco.
 5. **Configurações do projeto → Seus apps → Web**: registre um app e copie o objeto `firebaseConfig` para `js/config.js`.
 6. Publique as regras e o site com a Firebase CLI:
    ```
@@ -45,7 +45,9 @@ O site escolhe sozinho o armazenamento:
    firebase deploy               # hosting + regras do Firestore e Storage
    ```
    (Também dá para hospedar em GitHub Pages, Netlify etc. — publique as regras de `firebase/` pelo console.)
-7. Abra o site, toque em **Sou o mestre** e entre com e-mail e senha. **A primeira conta de e-mail que entrar vira o mestre** (fica gravada em `cfg/master`). Em seguida crie a senha da central.
+7. **Authentication → Settings → Authorized domains**: adicione o domínio onde o site está (ex.: `beatrizxx06.github.io`). Sem isso, o login não funciona.
+8. Sem a Firebase CLI, publique as regras pelo console: copie `firebase/firestore.rules` em **Firestore → Regras** e `firebase/storage.rules` em **Storage → Regras**, e clique em Publicar.
+9. Abra o site, toque em **Sou o mestre** e entre com e-mail e senha. **A primeira conta de e-mail que entrar vira o mestre** (fica gravada em `cfg/master`). Em seguida crie a senha da central.
 
 ## Segurança
 

@@ -168,10 +168,19 @@ async function firebaseStore(role) {
     watchDoc(p, cb, err) { return fs.onSnapshot(fs.doc(db, p), (s) => cb(s.exists() ? s.data() : null, s.metadata), err); },
     watchCol(col, opt, cb, err) { return fs.onSnapshot(build(col, opt), (s) => cb(s.docs.map((d) => ({ ...d.data(), _id: d.id }))), err); },
     async upload(file) {
+      const orig = file;
       if (file.type?.startsWith('image/')) file = await compressImage(file, 1600, 0.85);
-      const r = st.ref(storage, `media/${auth.currentUser?.uid || 'anon'}/${uid()}-${(file.name || 'arquivo').replace(/[^\w.-]/g, '_')}`);
-      await st.uploadBytes(r, file, { contentType: file.type });
-      return st.getDownloadURL(r);
+      try {
+        const r = st.ref(storage, `media/${auth.currentUser?.uid || 'anon'}/${uid()}-${(file.name || 'arquivo').replace(/[^\w.-]/g, '_')}`);
+        await st.uploadBytes(r, file, { contentType: file.type });
+        return await st.getDownloadURL(r);
+      } catch (e) {
+        // Sem Storage ativo (plano gratuito): imagens viram dados compactados dentro do banco
+        console.warn('Storage indisponível', e);
+        if (orig.type?.startsWith('image/')) { const small = await compressImage(orig, 720, 0.6); return readAsDataURL(small); }
+        if (orig.size < 120000) return readAsDataURL(orig);
+        throw new Error('Para enviar áudios, vídeos e PDFs, ative o Storage no Firebase (veja o README).');
+      }
     },
     async download(filename, text) {
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = filename; document.body.appendChild(a); a.click(); a.remove();
